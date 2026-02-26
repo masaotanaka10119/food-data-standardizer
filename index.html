@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excelデータ加工ツール（空行削除）</title>
+    <style>
+        body {
+            font-family: "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #f8f9fa;
+        }
+
+        h2 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        label {
+            font-weight: bold;
+            color: #555;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
+            background-color: #ffffff;
+        }
+
+        .button-area {
+            text-align: center;
+        }
+
+        button {
+            padding: 12px 40px;
+            font-size: 16px;
+            background-color: #212529;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.8;
+        }
+
+        .note {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 30px;
+            padding: 15px;
+            background: #e9ecef;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>データ加工ツール</h2>
+
+    <div class="container">
+        <div>
+            <label for="inputArea">変換前:</label>
+            <textarea id="inputArea" rows="10" placeholder="Excelからコピーしたデータを貼り付け"></textarea>
+        </div>
+
+        <div class="button-area">
+            <button id="convertBtn">加工して行を詰める</button>
+        </div>
+
+        <div>
+            <label for="outputArea">変換後:</label>
+            <textarea id="outputArea" rows="10" readonly placeholder="結果がここに表示されます"></textarea>
+        </div>
+    </div>
+
+    <div class="note">
+        <strong>このツールの動作:</strong><br>
+        1. 0〜9の数字、ドット(.)、空白を削除<br>
+        2. 全角（）を半角()に変換<br>
+        3. <strong>加工後に何も残らなかった行は削除（上に詰める）</strong>
+    </div>
+
+    <script>
+        document.getElementById('convertBtn').addEventListener('click', function() {
+            // 入力取得
+            const input = document.getElementById('inputArea').value;
+            
+            // 行ごとに分割
+            const rows = input.split(/\r?\n/);
+            
+            const processedList = [];
+
+            for (let i = 0; i < rows.length; i++) {
+                let text = rows[i];
+
+                // 1. 加工処理
+                text = text.replace(/[0-9０-９]/g, ''); // 0-9削除
+                text = text.replace(/\./g, '');         // ドット削除
+                text = text.replace(/[ 　]/g, '');      // 空白削除
+                text = text.replace(/（/g, '(').replace(/）/g, ')'); // カッコ置換
+                
+                // 改行コードなどの目に見えないゴミも削除
+                text = text.trim();
+
+                // 2. 「中身がある場合だけ」リストに追加（これで空行が詰まる）
+                if (text !== "") {
+                    processedList.push(text);
+                }
+            }
+
+            // 結果を改行でつないで出力
+            document.getElementById('outputArea').value = processedList.join('\n');
+        });
+    </script>
+
+</body>
+</html>
