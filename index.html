@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Excelデータ加工ツール（空行削除）</title>
+    <title>Excelデータ加工ツール</title>
     <style>
         body {
             font-family: "Helvetica Neue", Arial, sans-serif;
             line-height: 1.6;
             padding: 20px;
-            max-width: 600px;
+            max-width: 700px;
             margin: 0 auto;
             background-color: #f8f9fa;
         }
@@ -26,9 +26,17 @@
             gap: 15px;
         }
 
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
         label {
             font-weight: bold;
             color: #555;
+            display: block;
+            margin-bottom: 5px;
         }
 
         textarea {
@@ -39,93 +47,135 @@
             font-size: 14px;
             box-sizing: border-box;
             background-color: #ffffff;
+            resize: vertical;
         }
 
         .button-area {
             text-align: center;
+            margin: 10px 0;
         }
 
         button {
-            padding: 12px 40px;
+            padding: 12px 50px;
             font-size: 16px;
-            background-color: #212529;
+            background-color: #007bff;
             color: white;
             border: none;
             border-radius: 4px;
             cursor: pointer;
-            transition: opacity 0.2s;
+            transition: background-color 0.2s;
+            font-weight: bold;
         }
 
         button:hover {
-            opacity: 0.8;
+            background-color: #0056b3;
         }
 
-        .note {
-            font-size: 0.85em;
-            color: #666;
+        /* 加工ルールの表示エリア */
+        .info-panel {
             margin-top: 30px;
-            padding: 15px;
-            background: #e9ecef;
+            padding: 20px;
+            background: #ffffff;
+            border-left: 5px solid #007bff;
             border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .info-panel h3 {
+            margin-top: 0;
+            font-size: 1.1em;
+            color: #333;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .info-panel ul {
+            margin: 10px 0 0 0;
+            padding-left: 20px;
+            font-size: 0.9em;
+            color: #444;
+        }
+
+        .info-panel li {
+            margin-bottom: 8px;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 6px;
+            background: #e9ecef;
+            border-radius: 3px;
+            font-family: monospace;
+            font-weight: bold;
         }
     </style>
 </head>
 <body>
 
-    <h2>データ加工ツール</h2>
+    <h2>Excelデータ加工ツール</h2>
 
     <div class="container">
-        <div>
-            <label for="inputArea">変換前:</label>
-            <textarea id="inputArea" rows="10" placeholder="Excelからコピーしたデータを貼り付け"></textarea>
+        <div class="main-layout">
+            <div>
+                <label for="inputArea">変換前:</label>
+                <textarea id="inputArea" rows="8" placeholder="Excelからコピーしたデータを貼り付け"></textarea>
+            </div>
+
+            <div class="button-area">
+                <button id="convertBtn">実行（行を詰める）</button>
+            </div>
+
+            <div>
+                <label for="outputArea">変換後:</label>
+                <textarea id="outputArea" rows="8" readonly placeholder="結果がここに表示されます"></textarea>
+            </div>
         </div>
 
-        <div class="button-area">
-            <button id="convertBtn">加工して行を詰める</button>
+        <div class="info-panel">
+            <h3>現在の加工ルール</h3>
+            <ul>
+                <li><strong>カッコの外側：</strong> 数字 <span class="tag">0-9</span>、ドット <span class="tag">.</span>、空白をすべて削除します。</li>
+                <li><strong>カッコの内側：</strong> 数字とドットは<strong>保持</strong>し、空白だけを削除します。</li>
+                <li><strong>共通処理：</strong> 全角の <span class="tag">（ ）</span> は半角の <span class="tag">( )</span> に統一します。</li>
+                <li><strong>空行削除：</strong> 加工後に文字がなくなった行は自動的に削除し、上に詰めます。</li>
+            </ul>
         </div>
-
-        <div>
-            <label for="outputArea">変換後:</label>
-            <textarea id="outputArea" rows="10" readonly placeholder="結果がここに表示されます"></textarea>
-        </div>
-    </div>
-
-    <div class="note">
-        <strong>このツールの動作:</strong><br>
-        1. 0〜9の数字、ドット(.)、空白を削除<br>
-        2. 全角（）を半角()に変換<br>
-        3. <strong>加工後に何も残らなかった行は削除（上に詰める）</strong>
     </div>
 
     <script>
         document.getElementById('convertBtn').addEventListener('click', function() {
-            // 入力取得
             const input = document.getElementById('inputArea').value;
-            
-            // 行ごとに分割
+            if (!input.trim()) return;
+
             const rows = input.split(/\r?\n/);
-            
             const processedList = [];
 
             for (let i = 0; i < rows.length; i++) {
                 let text = rows[i];
 
-                // 1. 加工処理
-                text = text.replace(/[0-9０-９]/g, ''); // 0-9削除
-                text = text.replace(/\./g, '');         // ドット削除
-                text = text.replace(/[ 　]/g, '');      // 空白削除
-                text = text.replace(/（/g, '(').replace(/）/g, ')'); // カッコ置換
-                
-                // 改行コードなどの目に見えないゴミも削除
+                // 1. カッコの統一
+                text = text.replace(/（/g, '(').replace(/）/g, ')');
+
+                // 2. 加工処理
+                // 「(カッコ内)」または「削除対象（数字・ドット・空白）」を抽出
+                text = text.replace(/\([^)]+\)|[0-9０-９\. 　]+/g, (match) => {
+                    if (match.startsWith('(')) {
+                        // カッコ内の場合は空白だけ消す（数字・ドットは残る）
+                        return match.replace(/[ 　]/g, '');
+                    } else {
+                        // カッコ外の数字・ドット・空白は消去
+                        return '';
+                    }
+                });
+
                 text = text.trim();
 
-                // 2. 「中身がある場合だけ」リストに追加（これで空行が詰まる）
+                // 3. 空行でなければ追加
                 if (text !== "") {
                     processedList.push(text);
                 }
             }
 
-            // 結果を改行でつないで出力
             document.getElementById('outputArea').value = processedList.join('\n');
         });
     </script>
